@@ -12,7 +12,7 @@ exports.handler = async (event) => {
     return { statusCode: 404, body: JSON.stringify({ error: "Project not found" }) };
   }
 
-  const store = await getPaymentStore();
+  const store = await getPaymentStore(event);
   const paidRecord = await store.get(id);
   const paid = !!(paidRecord && paidRecord.paid);
 

@@ -47,7 +47,7 @@ clean, watermark-free final video unlock कर देता है।
 
 (`amountInPaise`: ₹5000 के लिए 500000 डालना — पैसे paise में होते हैं)
 
-फिर commit + push करो, Netlify अपने आप redeploy कर देगा। Client को भेजो:
+फिर commit + push करो। (अभी ये Netlify project GitHub से continuous-deploy के लिए link नहीं है, तो push करने के बाद Netlify dashboard में जाकर manually "Trigger deploy" करना होगा, या अपने editor से कहो वो redeploy कर दे।) Client को भेजो:
 `https://yoursite.netlify.app/p/client-ka-id`
 
 ## Preview video कैसे बनाएं (watermark + low-res)

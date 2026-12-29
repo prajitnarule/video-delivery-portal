@@ -191,6 +191,14 @@
   .btn-pay:hover { filter: brightness(1.08); }
   .btn-download { background: var(--teal); color: #04221b; }
   .btn-download:hover { filter: brightness(1.08); }
+  .btn-download.is-locked {
+    background: var(--surface-raised);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    cursor: not-allowed;
+  }
+  .btn-download.is-locked:hover { filter: none; }
+  .btn-download.is-locked svg { opacity: 0.8; }
   .btn:disabled { opacity: 0.5; cursor: not-allowed; }
   :focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 
@@ -198,6 +206,13 @@
     padding: 70px 24px; text-align: center; color: var(--muted); font-size: 14px;
   }
   .foot-note { margin-top: 16px; font-size: 12.5px; color: var(--muted); line-height: 1.6; max-width: 56ch; }
+
+  /* smooth cross-fade whenever the card's content re-renders (e.g. pending -> paid) */
+  .card-content { animation: card-fade-in 0.45s ease; }
+  @keyframes card-fade-in {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
 </style>
 </head>
 <body>
@@ -266,45 +281,58 @@ async function render() {
 
   const amountStr = formatAmount(data.amountInPaise, data.currency);
 
+  const lockIcon = `<svg width="15" height="15" viewBox="0 0 16 16" fill="none"><rect x="3" y="7" width="10" height="7" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" stroke="currentColor" stroke-width="1.4"/></svg>`;
+
   cardEl.innerHTML = `
-    <div class="monitor" id="videoBox">
-      <div class="monitor-inner">
-        <video id="player" src="${data.paid ? data.finalVideoUrl : data.previewVideoUrl}" controls autoplay loop muted playsinline></video>
-      </div>
-      <div class="monitor-hud ${data.paid ? "is-final" : ""}">
-        <span class="rec-dot"></span>${data.paid ? "Final file" : "Preview"}
-      </div>
-    </div>
-    <div class="info">
-      <div class="row">
-        <div>
-          <h1>${escapeHtml(data.projectTitle || "Your video project")}</h1>
-          <p class="sub">Prepared for ${escapeHtml(data.clientName || "you")}</p>
+    <div class="card-content">
+      <div class="monitor" id="videoBox">
+        <div class="monitor-inner">
+          <video
+            id="player"
+            src="${data.paid ? data.finalVideoUrl : data.previewVideoUrl}"
+            controls
+            controlsList="nodownload noremoteplayback noplaybackrate"
+            disablePictureInPicture
+            oncontextmenu="return false"
+            autoplay loop muted playsinline
+          ></video>
         </div>
-        <div class="readout ${data.paid ? "is-paid" : ""}">
-          <span class="label">${data.paid ? "Amount paid" : "Amount due"}</span>
-          <span class="value">${amountStr}</span>
+        <div class="monitor-hud ${data.paid ? "is-final" : ""}">
+          <span class="rec-dot"></span>${data.paid ? "Final file" : "Preview"}
         </div>
       </div>
+      <div class="info">
+        <div class="row">
+          <div>
+            <h1>${escapeHtml(data.projectTitle || "Your video project")}</h1>
+            <p class="sub">Prepared for ${escapeHtml(data.clientName || "you")}</p>
+          </div>
+          <div class="readout ${data.paid ? "is-paid" : ""}">
+            <span class="label">${data.paid ? "Amount paid" : "Amount due"}</span>
+            <span class="value">${amountStr}</span>
+          </div>
+        </div>
 
-      <div id="statusBox" class="status ${data.paid ? "paid" : "pending"}">
-        <span class="dot"></span>
-        <span>${data.paid
-          ? "Payment received. Your final file, without a watermark, is ready below."
-          : "The preview plays in full so you can review the edit. It stays watermarked until payment is received."}</span>
+        <div id="statusBox" class="status ${data.paid ? "paid" : "pending"}">
+          <span class="dot"></span>
+          <span>${data.paid
+            ? "Payment received. Your final file, without a watermark, is ready below."
+            : "The preview plays in full so you can review the edit. The download unlocks once payment is received."}</span>
+        </div>
+
+        <div class="actions">
+          ${data.paid ? "" : `<button class="btn btn-pay" id="payBtn">Pay ${amountStr}</button>`}
+          ${data.paid
+            ? `<a class="btn btn-download" href="${data.finalVideoUrl}" download>Download final file</a>`
+            : `<button class="btn btn-download is-locked" disabled title="Unlocks once payment is received">${lockIcon} Download (locked)</button>`}
+        </div>
+
+        <p class="foot-note">
+          This review copy plays the whole edit, without cuts, so you can check it properly. It's watermarked
+          and compressed for review only — the clean, full-resolution file unlocks here automatically the
+          moment your payment is confirmed.
+        </p>
       </div>
-
-      <div class="actions">
-        ${data.paid
-          ? `<a class="btn btn-download" href="${data.finalVideoUrl}" download>Download final file</a>`
-          : `<button class="btn btn-pay" id="payBtn">Pay ${amountStr}</button>`}
-      </div>
-
-      <p class="foot-note">
-        This review copy plays the whole edit, without cuts, so you can check it properly. It's watermarked
-        and compressed for review only — the clean, full-resolution file unlocks here automatically the
-        moment your payment is confirmed.
-      </p>
     </div>
   `;
 

@@ -1,0 +1,10 @@
+{
+  "demo123": {
+    "clientName": "Rahul Sharma",
+    "amountInPaise": 500000,
+    "currency": "INR",
+    "previewVideoUrl": "/assets/sample-preview.mp4",
+    "finalVideoUrl": "https://your-drive-or-storage-link.com/final-video-demo123.mp4",
+    "projectTitle": "Wedding Highlight Reel"
+  }
+}

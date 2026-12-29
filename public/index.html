@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Video Delivery Portal — Editor Guide</title>
+<style>
+  body { font-family: "Segoe UI", Roboto, sans-serif; background:#0f1115; color:#e8e9ec; margin:0; padding:40px 20px; }
+  .wrap { max-width: 720px; margin: 0 auto; }
+  h1 { font-size: 24px; }
+  code { background:#1c2029; padding:2px 6px; border-radius:4px; color:#2dd4bf; }
+  .step { background:#171a21; border:1px solid #262a33; border-radius:12px; padding:18px 20px; margin-bottom:14px; }
+  a { color:#ff6a3d; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎬 Video Delivery Portal</h1>
+  <p>This site generates a private review link per client. Each link shows the full video (watermarked, compressed) on loop. The clean, downloadable file unlocks automatically once Razorpay confirms payment.</p>
+
+  <div class="step">
+    <strong>1. Add a new client project</strong><br/>
+    Edit <code>data/projects.json</code> and add an entry like:
+    <pre>"clientABC": {
+  "clientName": "Client Name",
+  "amountInPaise": 500000,
+  "currency": "INR",
+  "previewVideoUrl": "https://link-to-watermarked-preview.mp4",
+  "finalVideoUrl": "https://link-to-clean-final-file.mp4",
+  "projectTitle": "Project Title"
+}</pre>
+    Then redeploy (Netlify auto-redeploys on every git push).
+  </div>
+
+  <div class="step">
+    <strong>2. Send the client this link</strong><br/>
+    <code>https://yoursite.netlify.app/p/clientABC</code>
+  </div>
+
+  <div class="step">
+    <strong>3. Try the demo project</strong><br/>
+    <a href="/p/demo123">/p/demo123</a> — uses the sample video and ₹5,000 demo amount.
+  </div>
+
+  <p style="opacity:0.6;font-size:13px;">Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET as environment variables in Netlify → Site settings → Environment variables.</p>
+</div>
+</body>
+</html>

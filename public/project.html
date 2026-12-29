@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Your Video — Review &amp; Payment</title>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<style>
+  :root {
+    --bg: #0f1115;
+    --card: #171a21;
+    --accent: #ff6a3d;
+    --accent-2: #2dd4bf;
+    --text: #e8e9ec;
+    --muted: #9aa0ab;
+    --border: #262a33;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", Roboto, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .wrap { width: 100%; max-width: 860px; }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .brand .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent-2);
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .video-box {
+    position: relative;
+    background: #000;
+    aspect-ratio: 16 / 9;
+  }
+  video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+  .watermark {
+    position: absolute;
+    pointer-events: none;
+    color: rgba(255,255,255,0.55);
+    font-weight: 700;
+    font-size: clamp(14px, 2.4vw, 22px);
+    text-shadow: 0 1px 3px rgba(0,0,0,0.6);
+    white-space: nowrap;
+    transition: top 1.2s ease, left 1.2s ease;
+    user-select: none;
+  }
+  .preview-tag {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    background: rgba(255,106,61,0.9);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 5px 10px;
+    border-radius: 999px;
+    text-transform: uppercase;
+  }
+  .info {
+    padding: 22px 26px 26px;
+  }
+  .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0; }
+  .amount-box {
+    text-align: right;
+  }
+  .amount { font-size: 26px; font-weight: 800; }
+  .amount .label { display:block; font-size: 12px; color: var(--muted); font-weight: 500; margin-bottom:2px; }
+  .status {
+    margin-top: 18px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .status.pending { background: rgba(255,106,61,0.12); border: 1px solid rgba(255,106,61,0.35); color:#ffb199; }
+  .status.paid { background: rgba(45,212,191,0.12); border: 1px solid rgba(45,212,191,0.4); color:#8ef0e4; }
+  .actions { margin-top: 18px; display: flex; gap: 12px; flex-wrap: wrap; }
+  button, .btn {
+    appearance: none;
+    border: none;
+    border-radius: 10px;
+    padding: 13px 22px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn-pay { background: var(--accent); color: #fff; }
+  .btn-pay:hover { filter: brightness(1.08); }
+  .btn-download { background: var(--accent-2); color: #042; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .loading-screen, .error-screen {
+    padding: 60px 20px; text-align: center; color: var(--muted);
+  }
+  .foot-note { margin-top: 14px; font-size: 12px; color: var(--muted); line-height:1.6; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="brand"><span class="dot"></span> Secure Delivery Portal</div>
+    <div class="card" id="card">
+      <div class="loading-screen" id="loading">Loading your project…</div>
+    </div>
+  </div>
+
+<script>
+const params = new URLSearchParams(window.location.search);
+let projectId = params.get("id");
+if (!projectId) {
+  // Netlify's /p/:id -> /project.html?id=:id rewrite is transparent to the
+  // browser, so window.location keeps showing /p/<id> with no query string.
+  // Fall back to parsing the id straight out of the path.
+  const pathMatch = window.location.pathname.match(/\/p\/([^/?#]+)/);
+  if (pathMatch) projectId = decodeURIComponent(pathMatch[1]);
+}
+const cardEl = document.getElementById("card");
+
+function escapeHtml(s) {
+  return (s || "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+
+function formatAmount(paise, currency) {
+  const amt = (paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 });
+  const symbol = currency === "INR" ? "₹" : currency + " ";
+  return symbol + amt;
+}
+
+function startWatermark(container, text) {
+  const wm = document.createElement("div");
+  wm.className = "watermark";
+  wm.textContent = text;
+  container.appendChild(wm);
+  function place() {
+    const top = 10 + Math.random() * 75;
+    const left = 5 + Math.random() * 60;
+    wm.style.top = top + "%";
+    wm.style.left = left + "%";
+  }
+  place();
+  setInterval(place, 3500);
+}
+
+async function render() {
+  if (!projectId) {
+    cardEl.innerHTML = '<div class="error-screen">No project specified. Please use the link your editor sent you.</div>';
+    return;
+  }
+
+  let data;
+  try {
+    const res = await fetch(`/.netlify/functions/get-project?id=${encodeURIComponent(projectId)}`);
+    if (!res.ok) throw new Error("not found");
+    data = await res.json();
+  } catch (e) {
+    cardEl.innerHTML = '<div class="error-screen">This project link is invalid or has expired.</div>';
+    return;
+  }
+
+  const amountStr = formatAmount(data.amountInPaise, data.currency);
+
+  cardEl.innerHTML = `
+    <div class="video-box" id="videoBox">
+      <span class="preview-tag">${data.paid ? "Final Copy" : "Preview — Watermarked"}</span>
+      <video id="player" src="${data.paid ? data.finalVideoUrl : data.previewVideoUrl}" controls autoplay loop muted playsinline></video>
+    </div>
+    <div class="info">
+      <div class="row">
+        <div>
+          <h1>${escapeHtml(data.projectTitle || "Your Video Project")}</h1>
+          <p class="sub">Prepared for ${escapeHtml(data.clientName || "you")}</p>
+        </div>
+        <div class="amount-box">
+          <span class="amount"><span class="label">Amount Due</span>${amountStr}</span>
+        </div>
+      </div>
+
+      <div id="statusBox" class="status ${data.paid ? "paid" : "pending"}">
+        ${data.paid
+          ? "✅ Payment received — your final, watermark-free video is ready below."
+          : "⏳ Payment pending — the watermarked preview will stay on screen until payment is completed."}
+      </div>
+
+      <div class="actions">
+        ${data.paid
+          ? `<a class="btn btn-download" href="${data.finalVideoUrl}" download>⬇ Download Final Video</a>`
+          : `<button class="btn btn-pay" id="payBtn">Pay ${amountStr} Now</button>`}
+      </div>
+
+      <p class="foot-note">
+        This preview plays in full, without cuts, so you can review the complete edit. It is watermarked
+        and compressed for review purposes only. The clean, full-resolution file unlocks automatically
+        the moment payment is verified.
+      </p>
+    </div>
+  `;
+
+  if (!data.paid) {
+    startWatermark(document.getElementById("videoBox"), `PREVIEW — ${data.clientName || ""} — Not for distribution`);
+    document.getElementById("payBtn").addEventListener("click", () => startPayment(data));
+  }
+}
+
+async function startPayment(data) {
+  const btn = document.getElementById("payBtn");
+  btn.disabled = true;
+  btn.textContent = "Starting payment…";
+
+  try {
+    const orderRes = await fetch("/.netlify/functions/create-order", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ projectId }),
+    });
+    const order = await orderRes.json();
+    if (!orderRes.ok) throw new Error(order.error || "Could not start payment");
+
+    const rzp = new Razorpay({
+      key: order.keyId,
+      amount: order.amount,
+      currency: order.currency,
+      order_id: order.orderId,
+      name: "Video Delivery",
+      description: data.projectTitle || "Video editing payment",
+      prefill: { name: data.clientName || "" },
+      theme: { color: "#ff6a3d" },
+      handler: async function (response) {
+        btn.textContent = "Verifying payment…";
+        const verifyRes = await fetch("/.netlify/functions/verify-payment", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            projectId,
+            razorpay_order_id: response.razorpay_order_id,
+            razorpay_payment_id: response.razorpay_payment_id,
+            razorpay_signature: response.razorpay_signature,
+          }),
+        });
+        const result = await verifyRes.json();
+        if (verifyRes.ok && result.success) {
+          render();
+        } else {
+          alert("Payment could not be verified. Please contact your editor.");
+          btn.disabled = false;
+          btn.textContent = "Try Again";
+        }
+      },
+      modal: {
+        ondismiss: function () {
+          btn.disabled = false;
+          btn.textContent = `Pay ${formatAmount(data.amountInPaise, data.currency)} Now`;
+        },
+      },
+    });
+    rzp.open();
+  } catch (e) {
+    alert(e.message || "Something went wrong starting the payment.");
+    btn.disabled = false;
+    btn.textContent = "Try Again";
+  }
+}
+
+render();
+</script>
+</body>
+</html>

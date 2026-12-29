@@ -1,0 +1,8 @@
+[build]
+  publish = "public"
+  functions = "netlify/functions"
+
+[[redirects]]
+  from = "/p/:id"
+  to = "/project.html?id=:id"
+  status = 200

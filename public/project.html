@@ -3,23 +3,35 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Your Video — Review &amp; Payment</title>
+<title>Review your video</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <style>
   :root {
-    --bg: #0f1115;
-    --card: #171a21;
-    --accent: #ff6a3d;
-    --accent-2: #2dd4bf;
-    --text: #e8e9ec;
-    --muted: #9aa0ab;
-    --border: #262a33;
+    --bg: #0b0d11;
+    --bg-grain: #0e1015;
+    --surface: #15181f;
+    --surface-raised: #1a1e26;
+    --border: #262b35;
+    --text: #edf0f4;
+    --muted: #8d95a3;
+    --amber: #e8a33d;
+    --amber-dim: #6b5326;
+    --teal: #2bc6a3;
+    --teal-dim: #1d4a40;
   }
   * { box-sizing: border-box; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
   body {
     margin: 0;
-    font-family: "Segoe UI", Roboto, -apple-system, sans-serif;
-    background: var(--bg);
+    font-family: "Manrope", "Segoe UI", -apple-system, sans-serif;
+    background:
+      radial-gradient(ellipse 900px 500px at 50% -10%, #1a1d24 0%, transparent 60%),
+      var(--bg);
     color: var(--text);
     min-height: 100vh;
     display: flex;
@@ -27,115 +39,173 @@
     justify-content: center;
     padding: 24px;
   }
-  .wrap { width: 100%; max-width: 860px; }
+  .wrap { width: 100%; max-width: 760px; }
   .brand {
     display: flex;
     align-items: center;
-    gap: 10px;
-    margin-bottom: 18px;
+    gap: 9px;
+    margin-bottom: 20px;
     color: var(--muted);
-    font-size: 14px;
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
   }
-  .brand .dot {
-    width: 8px; height: 8px; border-radius: 50%;
-    background: var(--accent-2);
-  }
+  .brand svg { flex-shrink: 0; }
   .card {
-    background: var(--card);
+    background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 16px;
+    border-radius: 14px;
     overflow: hidden;
+    box-shadow: 0 30px 60px -30px rgba(0,0,0,0.6);
   }
-  .video-box {
+
+  /* --- edit-suite monitor frame for the preview player --- */
+  .monitor {
     position: relative;
     background: #000;
     aspect-ratio: 16 / 9;
+    padding: 3px;
+  }
+  .monitor-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background: #000;
+    border-radius: 2px;
+    overflow: hidden;
   }
   video {
     width: 100%;
     height: 100%;
     object-fit: contain;
     display: block;
+    background: #000;
   }
   .watermark {
     position: absolute;
     pointer-events: none;
-    color: rgba(255,255,255,0.55);
+    color: rgba(255,255,255,0.5);
     font-weight: 700;
-    font-size: clamp(14px, 2.4vw, 22px);
-    text-shadow: 0 1px 3px rgba(0,0,0,0.6);
+    font-size: clamp(13px, 2.2vw, 20px);
+    text-shadow: 0 1px 3px rgba(0,0,0,0.7);
     white-space: nowrap;
-    transition: top 1.2s ease, left 1.2s ease;
+    transition: top 1.4s ease, left 1.4s ease;
     user-select: none;
   }
-  .preview-tag {
+  .monitor-hud {
     position: absolute;
-    top: 12px;
+    top: 10px;
     left: 12px;
-    background: rgba(255,106,61,0.9);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11.5px;
+    font-weight: 500;
+    letter-spacing: 0.03em;
     color: #fff;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    padding: 5px 10px;
+    background: rgba(0,0,0,0.55);
+    padding: 5px 10px 5px 8px;
     border-radius: 999px;
-    text-transform: uppercase;
+    backdrop-filter: blur(4px);
   }
-  .info {
-    padding: 22px 26px 26px;
+  .monitor-hud .rec-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--amber);
+    box-shadow: 0 0 0 0 rgba(232,163,61,0.6);
+    animation: rec-pulse 2.2s ease-in-out infinite;
   }
+  .monitor-hud.is-final .rec-dot {
+    background: var(--teal);
+    animation: none;
+  }
+  @keyframes rec-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(232,163,61,0.45); }
+    50% { box-shadow: 0 0 0 5px rgba(232,163,61,0); }
+  }
+
+  .info { padding: 24px 26px 26px; }
   .row {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    gap: 16px;
+    gap: 18px;
     flex-wrap: wrap;
   }
-  h1 { font-size: 20px; margin: 0 0 4px; }
+  h1 { font-size: 19px; font-weight: 700; margin: 0 0 4px; letter-spacing: -0.005em; }
   .sub { color: var(--muted); font-size: 14px; margin: 0; }
-  .amount-box {
+
+  /* --- timecode-style numeric readout for the amount --- */
+  .readout {
     text-align: right;
   }
-  .amount { font-size: 26px; font-weight: 800; }
-  .amount .label { display:block; font-size: 12px; color: var(--muted); font-weight: 500; margin-bottom:2px; }
+  .readout .label { display:block; font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 5px; }
+  .readout .value {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    background: #0e1015;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 7px 12px;
+    display: inline-block;
+    color: var(--amber);
+  }
+  .readout.is-paid .value { color: var(--teal); }
+
   .status {
-    margin-top: 18px;
-    padding: 14px 16px;
-    border-radius: 10px;
+    margin-top: 20px;
+    padding: 13px 15px;
+    border-radius: 9px;
     font-size: 14px;
+    line-height: 1.5;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 10px;
   }
-  .status.pending { background: rgba(255,106,61,0.12); border: 1px solid rgba(255,106,61,0.35); color:#ffb199; }
-  .status.paid { background: rgba(45,212,191,0.12); border: 1px solid rgba(45,212,191,0.4); color:#8ef0e4; }
+  .status .dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+  .status.pending { background: rgba(232,163,61,0.08); border: 1px solid rgba(232,163,61,0.3); }
+  .status.pending .dot { background: var(--amber); }
+  .status.paid { background: rgba(43,198,163,0.08); border: 1px solid rgba(43,198,163,0.3); }
+  .status.paid .dot { background: var(--teal); }
+
   .actions { margin-top: 18px; display: flex; gap: 12px; flex-wrap: wrap; }
   button, .btn {
     appearance: none;
     border: none;
-    border-radius: 10px;
+    border-radius: 9px;
     padding: 13px 22px;
     font-size: 15px;
+    font-family: inherit;
     font-weight: 700;
     cursor: pointer;
     text-decoration: none;
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    transition: filter 0.15s ease, transform 0.1s ease;
   }
-  .btn-pay { background: var(--accent); color: #fff; }
+  button:active, .btn:active { transform: scale(0.98); }
+  .btn-pay { background: var(--amber); color: #1a1205; }
   .btn-pay:hover { filter: brightness(1.08); }
-  .btn-download { background: var(--accent-2); color: #042; }
+  .btn-download { background: var(--teal); color: #04221b; }
+  .btn-download:hover { filter: brightness(1.08); }
   .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+
   .loading-screen, .error-screen {
-    padding: 60px 20px; text-align: center; color: var(--muted);
+    padding: 70px 24px; text-align: center; color: var(--muted); font-size: 14px;
   }
-  .foot-note { margin-top: 14px; font-size: 12px; color: var(--muted); line-height:1.6; }
+  .foot-note { margin-top: 16px; font-size: 12.5px; color: var(--muted); line-height: 1.6; max-width: 56ch; }
 </style>
 </head>
 <body>
   <div class="wrap">
-    <div class="brand"><span class="dot"></span> Secure Delivery Portal</div>
+    <div class="brand">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="1" y="3" width="14" height="10" rx="2" stroke="#8d95a3" stroke-width="1.3"/><circle cx="8" cy="8" r="2.2" fill="#8d95a3"/></svg>
+      Review and delivery
+    </div>
     <div class="card" id="card">
       <div class="loading-screen" id="loading">Loading your project…</div>
     </div>
@@ -180,7 +250,7 @@ function startWatermark(container, text) {
 
 async function render() {
   if (!projectId) {
-    cardEl.innerHTML = '<div class="error-screen">No project specified. Please use the link your editor sent you.</div>';
+    cardEl.innerHTML = '<div class="error-screen">No project link found. Ask your editor for the link again.</div>';
     return;
   }
 
@@ -190,50 +260,56 @@ async function render() {
     if (!res.ok) throw new Error("not found");
     data = await res.json();
   } catch (e) {
-    cardEl.innerHTML = '<div class="error-screen">This project link is invalid or has expired.</div>';
+    cardEl.innerHTML = '<div class="error-screen">This link isn\u2019t valid, or the project has been removed.</div>';
     return;
   }
 
   const amountStr = formatAmount(data.amountInPaise, data.currency);
 
   cardEl.innerHTML = `
-    <div class="video-box" id="videoBox">
-      <span class="preview-tag">${data.paid ? "Final Copy" : "Preview — Watermarked"}</span>
-      <video id="player" src="${data.paid ? data.finalVideoUrl : data.previewVideoUrl}" controls autoplay loop muted playsinline></video>
+    <div class="monitor" id="videoBox">
+      <div class="monitor-inner">
+        <video id="player" src="${data.paid ? data.finalVideoUrl : data.previewVideoUrl}" controls autoplay loop muted playsinline></video>
+      </div>
+      <div class="monitor-hud ${data.paid ? "is-final" : ""}">
+        <span class="rec-dot"></span>${data.paid ? "Final file" : "Preview"}
+      </div>
     </div>
     <div class="info">
       <div class="row">
         <div>
-          <h1>${escapeHtml(data.projectTitle || "Your Video Project")}</h1>
+          <h1>${escapeHtml(data.projectTitle || "Your video project")}</h1>
           <p class="sub">Prepared for ${escapeHtml(data.clientName || "you")}</p>
         </div>
-        <div class="amount-box">
-          <span class="amount"><span class="label">Amount Due</span>${amountStr}</span>
+        <div class="readout ${data.paid ? "is-paid" : ""}">
+          <span class="label">${data.paid ? "Amount paid" : "Amount due"}</span>
+          <span class="value">${amountStr}</span>
         </div>
       </div>
 
       <div id="statusBox" class="status ${data.paid ? "paid" : "pending"}">
-        ${data.paid
-          ? "✅ Payment received — your final, watermark-free video is ready below."
-          : "⏳ Payment pending — the watermarked preview will stay on screen until payment is completed."}
+        <span class="dot"></span>
+        <span>${data.paid
+          ? "Payment received. Your final file, without a watermark, is ready below."
+          : "The preview plays in full so you can review the edit. It stays watermarked until payment is received."}</span>
       </div>
 
       <div class="actions">
         ${data.paid
-          ? `<a class="btn btn-download" href="${data.finalVideoUrl}" download>⬇ Download Final Video</a>`
-          : `<button class="btn btn-pay" id="payBtn">Pay ${amountStr} Now</button>`}
+          ? `<a class="btn btn-download" href="${data.finalVideoUrl}" download>Download final file</a>`
+          : `<button class="btn btn-pay" id="payBtn">Pay ${amountStr}</button>`}
       </div>
 
       <p class="foot-note">
-        This preview plays in full, without cuts, so you can review the complete edit. It is watermarked
-        and compressed for review purposes only. The clean, full-resolution file unlocks automatically
-        the moment payment is verified.
+        This review copy plays the whole edit, without cuts, so you can check it properly. It's watermarked
+        and compressed for review only — the clean, full-resolution file unlocks here automatically the
+        moment your payment is confirmed.
       </p>
     </div>
   `;
 
   if (!data.paid) {
-    startWatermark(document.getElementById("videoBox"), `PREVIEW — ${data.clientName || ""} — Not for distribution`);
+    startWatermark(document.getElementById("videoBox"), `Preview · ${data.clientName || ""} · not for distribution`);
     document.getElementById("payBtn").addEventListener("click", () => startPayment(data));
   }
 }
@@ -257,12 +333,12 @@ async function startPayment(data) {
       amount: order.amount,
       currency: order.currency,
       order_id: order.orderId,
-      name: "Video Delivery",
+      name: data.clientName ? `Video for ${data.clientName}` : "Video delivery",
       description: data.projectTitle || "Video editing payment",
       prefill: { name: data.clientName || "" },
-      theme: { color: "#ff6a3d" },
+      theme: { color: "#e8a33d" },
       handler: async function (response) {
-        btn.textContent = "Verifying payment…";
+        btn.textContent = "Confirming payment…";
         const verifyRes = await fetch("/.netlify/functions/verify-payment", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -277,15 +353,15 @@ async function startPayment(data) {
         if (verifyRes.ok && result.success) {
           render();
         } else {
-          alert("Payment could not be verified. Please contact your editor.");
+          alert("We couldn't confirm this payment. Please contact your editor before trying again.");
           btn.disabled = false;
-          btn.textContent = "Try Again";
+          btn.textContent = `Pay ${formatAmount(data.amountInPaise, data.currency)}`;
         }
       },
       modal: {
         ondismiss: function () {
           btn.disabled = false;
-          btn.textContent = `Pay ${formatAmount(data.amountInPaise, data.currency)} Now`;
+          btn.textContent = `Pay ${formatAmount(data.amountInPaise, data.currency)}`;
         },
       },
     });
@@ -293,7 +369,7 @@ async function startPayment(data) {
   } catch (e) {
     alert(e.message || "Something went wrong starting the payment.");
     btn.disabled = false;
-    btn.textContent = "Try Again";
+    btn.textContent = `Pay ${formatAmount(data.amountInPaise, data.currency)}`;
   }
 }
 
